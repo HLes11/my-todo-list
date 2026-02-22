@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مدیریت کارهای من</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f0f2f5; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .card { border-radius: 15px; border: none; transition: 0.3s; }
+        .done-text { text-decoration: line-through; color: #adb5bd; }
+        .priority-badge { font-size: 0.75rem; padding: 5px 10px; border-radius: 20px; }
+    </style>
+</head>
+<body>
+    <div class="container mt-5" style="max-width: 650px;">
+        <h2 class="text-center mb-4">لیست کارهای من 📝</h2>
+        
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <div class="row g-2">
+                    <div class="col-12 mb-2">
+                        <input type="text" id="taskTitle" class="form-control" placeholder="عنوان کار را بنویس...">
+                    </div>
+                    <div class="col-6">
+                        <input type="date" id="taskDate" class="form-control">
+                    </div>
+                    <div class="col-6">
+                        <select id="taskPriority" class="form-select">
+                            <option value="عادی">🔵 اولویت: عادی</option>
+                            <option value="مهم">🟡 اولویت: مهم</option>
+                            <option value="فوری">🔴 اولویت: فوری</option>
+                        </select>
+                    </div>
+                    <button onclick="addNewTask()" class="btn btn-primary w-100 mt-3 fw-bold">افزودن به لیست</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="taskContainer"></div>
+
+        <div class="d-flex justify-content-between mt-4">
+            <button onclick="deleteDoneTasks()" class="btn btn-outline-danger btn-sm">🗑️ حذف انجام شده‌ها</button>
+            <span id="taskCounter" class="badge bg-secondary pt-2">تعداد کارها: ۰</span>
+        </div>
+    </div>
+
+    <script>
+        // خواندن داده‌ها از حافظه مرورگر (LocalStorage)
+        let tasks = JSON.parse(localStorage.getItem('alireza_tasks')) || [];
+
+        function saveToLocal() {
+            localStorage.setItem('alireza_tasks', JSON.stringify(tasks));
+            renderUI();
+        }
+
+        function addNewTask() {
+            const title = document.getElementById('taskTitle').value;
+            const date = document.getElementById('taskDate').value;
+            const priority = document.getElementById('taskPriority').value;
+
+            if (!title) {
+                alert("لطفاً عنوان کار را وارد کن!");
+                return;
+            }
+
+            const task = {
+                id: Date.now(),
+                title: title,
+                date: date,
+                priority: priority,
+                isDone: false
+            };
+
+            tasks.push(task);
+            document.getElementById('taskTitle').value = '';
+            saveToLocal();
+        }
+
+        function toggleStatus(id) {
+            tasks = tasks.map(t => t.id === id ? {...t, isDone: !t.isDone} : t);
+            saveToLocal();
+        }
+
+        function removeTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            saveToLocal();
+        }
+
+        function deleteDoneTasks() {
+            tasks = tasks.filter(t => !t.isDone);
+            saveToLocal();
+        }
+
+        function renderUI() {
+            const container = document.getElementById('taskContainer');
+            const counter = document.getElementById('taskCounter');
+            container.innerHTML = '';
+            
+            tasks.sort((a, b) => b.id - a.id).forEach(task => {
+                const pColor = task.priority === 'فوری' ? 'bg-danger' : (task.priority === 'مهم' ? 'bg-warning text-dark' : 'bg-info text-dark');
+                
+                container.innerHTML += `
+                    <div class="card shadow-sm mb-2">
+                        <div class="card-body d-flex justify-content-between align-items-center p-3">
+                            <div>
+                                <span class="priority-badge ${pColor} me-2">${task.priority}</span>
+                                <span class="${task.isDone ? 'done-text' : 'fw-bold'}">${task.title}</span>
+                                <br>
+                                <small class="text-muted ms-1">${task.date ? '📅 ' + task.date : ''}</small>
+                            </div>
+                            <div class="btn-group">
+                                <button onclick="toggleStatus(${task.id})" class="btn btn-sm ${task.isDone ? 'btn-secondary' : 'btn-success'}">
+                                    ${task.isDone ? '↩️' : '✅'}
+                                </button>
+                                <button onclick="removeTask(${task.id})" class="btn btn-sm btn-danger">❌</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            counter.innerText = `تعداد کارها: ${tasks.length}`;
+        }
+
+        // نمایش اولیه هنگام باز شدن صفحه
+        renderUI();
+    </script>
+</body>
+</html>
